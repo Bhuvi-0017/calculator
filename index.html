@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A simple arithmetic and mode calculator that runs in your browser.">
+    <title>Arithmetic Calculator</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #172033;
+            background: #f3f6fb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 48px 20px;
+        }
+
+        main {
+            width: min(100%, 760px);
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: clamp(2rem, 5vw, 2.7rem);
+        }
+
+        .intro {
+            margin: 0 0 28px;
+            color: #536078;
+        }
+
+        .calculator {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+            gap: 20px;
+        }
+
+        section {
+            padding: 24px;
+            background: #fff;
+            border: 1px solid #e0e6f0;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgb(23 32 51 / 6%);
+        }
+
+        h2 {
+            margin: 0 0 18px;
+            font-size: 1.2rem;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        input, select, button {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 12px;
+            border: 1px solid #cbd4e2;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        input:focus, select:focus, button:focus-visible {
+            outline: 3px solid #9dbcfb;
+            outline-offset: 2px;
+        }
+
+        button {
+            margin-top: 18px;
+            border: 0;
+            background: #245bd6;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1949b5;
+        }
+
+        .result {
+            min-height: 28px;
+            margin: 16px 0 0;
+            overflow-wrap: anywhere;
+            font-weight: 600;
+        }
+
+        .result[data-error="true"] {
+            color: #b42318;
+        }
+
+        .hint {
+            margin: 8px 0 0;
+            color: #667085;
+            font-size: 0.88rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Arithmetic Calculator</h1>
+        <p class="intro">Calculate with two numbers or find the mode of a list. Everything runs in this page.</p>
+
+        <div class="calculator">
+            <section aria-labelledby="arithmetic-heading">
+                <h2 id="arithmetic-heading">Arithmetic</h2>
+                <form id="arithmetic-form">
+                    <label for="num1">First number</label>
+                    <input id="num1" name="num1" type="number" step="any" required>
+
+                    <label for="operation">Operation</label>
+                    <select id="operation" name="operation">
+                        <option value="+">Addition (+)</option>
+                        <option value="-">Subtraction (-)</option>
+                        <option value="*">Multiplication (*)</option>
+                        <option value="/">Division (/)</option>
+                        <option value="//">Floor division (//)</option>
+                        <option value="%">Modulus (%)</option>
+                        <option value="**">Exponentiation (**)</option>
+                    </select>
+
+                    <label for="num2">Second number</label>
+                    <input id="num2" name="num2" type="number" step="any" required>
+
+                    <button type="submit">Calculate</button>
+                </form>
+                <p id="arithmetic-result" class="result" aria-live="polite"></p>
+            </section>
+
+            <section aria-labelledby="mode-heading">
+                <h2 id="mode-heading">Find the mode</h2>
+                <form id="mode-form">
+                    <label for="numbers">Numbers separated by commas</label>
+                    <input id="numbers" name="numbers" type="text" placeholder="e.g. 2, 4, 4, 7" required>
+                    <p class="hint">If values tie, the first value with the highest frequency is shown.</p>
+                    <button type="submit">Find mode</button>
+                </form>
+                <p id="mode-result" class="result" aria-live="polite"></p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const arithmeticForm = document.getElementById("arithmetic-form");
+        const arithmeticResult = document.getElementById("arithmetic-result");
+        const modeForm = document.getElementById("mode-form");
+        const modeResult = document.getElementById("mode-result");
+
+        function showResult(element, message, isError) {
+            element.textContent = message;
+            element.dataset.error = String(isError);
+        }
+
+        arithmeticForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const a = Number(document.getElementById("num1").value);
+            const b = Number(document.getElementById("num2").value);
+            const operation = document.getElementById("operation").value;
+            let result;
+
+            switch (operation) {
+                case "+":
+                    result = a + b;
+                    break;
+                case "-":
+                    result = a - b;
+                    break;
+                case "*":
+                    result = a * b;
+                    break;
+                case "/":
+                    if (b === 0) {
+                        showResult(arithmeticResult, "Error: Division by zero.", true);
+                        return;
+                    }
+                    result = a / b;
+                    break;
+                case "//":
+                    if (b === 0) {
+                        showResult(arithmeticResult, "Error: Division by zero.", true);
+                        return;
+                    }
+                    result = Math.floor(a / b);
+                    break;
+                case "%":
+                    if (b === 0) {
+                        showResult(arithmeticResult, "Error: Division by zero.", true);
+                        return;
+                    }
+                    result = ((a % b) + b) % b;
+                    break;
+                case "**":
+                    result = a ** b;
+                    break;
+                default:
+                    showResult(arithmeticResult, "Error: Invalid operation.", true);
+                    return;
+            }
+
+            if (!Number.isFinite(result)) {
+                showResult(arithmeticResult, "Error: The result is not a finite number.", true);
+                return;
+            }
+            showResult(arithmeticResult, "Result: " + result, false);
+        });
+
+        modeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const rawValues = document.getElementById("numbers").value.split(",");
+            const numbers = rawValues.map(function (value) {
+                return value.trim();
+            });
+
+            if (numbers.some(function (value) { return value === ""; })) {
+                showResult(modeResult, "Enter a number in every comma-separated position.", true);
+                return;
+            }
+
+            const parsedNumbers = numbers.map(Number);
+            if (parsedNumbers.some(function (value) { return !Number.isFinite(value); })) {
+                showResult(modeResult, "Enter valid finite numbers separated by commas.", true);
+                return;
+            }
+
+            const counts = new Map();
+            let mode = parsedNumbers[0];
+            let highestCount = 0;
+
+            parsedNumbers.forEach(function (number) {
+                const count = (counts.get(number) || 0) + 1;
+                counts.set(number, count);
+                if (count > highestCount) {
+                    mode = number;
+                    highestCount = count;
+                }
+            });
+
+            showResult(modeResult, "Mode: " + mode, false);
+        });
+    </script>
+</body>
+</html>
